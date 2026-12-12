@@ -88,6 +88,14 @@ Each cat type is a small puzzle about how to feed it, and every fed cat can join
 
 **Water.** Treats that land in water can't be eaten, as today. The river becomes a deliberate obstacle with bridges, not a trap that wastes treats by accident.
 
+**Finding cats by their meows.** The main way to find a hungry cat is by ear, not by a marker on screen.
+
+- Each hungry cat meows from where it is. Its meows are panned left or right and get quieter with distance, so you can walk towards the sound.
+- The hungrier the cat, the more often and more urgently it meows. A fed cat purrs, and a sulking cat goes quiet.
+- Each cat type has its own meow (a kitten's squeak, an old tom's low yowl), so you know which puzzle is waiting before you see it.
+- Goblins and the music duck under the meows, so the meows stay clear in a busy area.
+- **For players who can't hear them:** a small direction marker at the screen edge pulses with each meow, like a subtitle for the sound. It is on by default when the game is muted, and can be switched on in the accessibility settings at any time.
+
 ## Enemies, minibosses and the finale
 
 Each goblin type attacks a different part of the feeding loop, so the player reads its job at a glance. Three of the five come from the prototype. Goblins are driven off or knocked out, never killed on screen, which matches the game's kind tone.
@@ -170,11 +178,11 @@ Kept out for now: weather, cat relationships with each other, and goblin social 
 
 **Look.** The characters (carers, cats, goblins) use the cat-hat style. The world uses the existing tilemap style, built from chunks that join cleanly. Everything gets a polish pass: a lighting tint that darkens as the night goes on, small hit effects, and readable outlines. The current Minetest textures and borrowed sprites all go.
 
-**HUD.** One clear panel: health, stamina, treats held, and "hungry cats left: 4 of 9". Edge-of-screen arrows point to hungry cats. Text in a readable font on a backing, not dark text on dark grass.
+**HUD.** One clear panel: health, stamina, treats held, and "hungry cats left: 4 of 9". Hungry cats are found by their meows (see the Cats section), with an optional edge marker that pulses with each meow. Text in a readable font on a backing, not dark text on dark grass.
 
 **Music.** Layered tracks that build with the threat: a calm layer, then tension, then fight, mixed live rather than crossfading two tracks. Each area type has its own theme, and the night gets fuller as the run goes on. Audio files ship as OGG.
 
-**Menus and title.** A new title screen with Indigo Ape branding and the new art. Menus: new run, continue, carers, settings (volume, controls, display, accessibility), how to play, and credits. A run-end screen with what you fed, who joined you, and a Retry button.
+**Menus and title.** The title screen belongs to the game: its own logo, drawn in the new art, without the organisation's colours or fonts. Indigo Ape appears around the game instead: a splash of about 2 seconds before the title, skippable after the first launch, and in the credits and on the store page as developer. Menus: new run, continue, carers, settings (volume, controls, display, accessibility), how to play, and credits. A run-end screen with what you fed, who joined you, and a Retry button.
 
 ## Vertical slice
 
