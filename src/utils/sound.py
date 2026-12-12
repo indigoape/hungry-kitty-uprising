@@ -1,16 +1,26 @@
 import arcade
-from src.data.constants import DELTA_TIME, SOUND_EFFECT_VOL
+import sys
+from data.constants import DELTA_TIME, SOUND_EFFECT_VOL
+from utils.path_manager import get_resource_path
 
 def load_sound(name:str, source = "builtin", file_type = "wav"):
     if source == "builtin":
-        path = f":resources:sounds/{name}.{file_type}"
+        if getattr(sys, 'frozen', False):
+            path = get_resource_path(f"lib/arcade/resources/sounds/{name}.{file_type}")
+        else:
+            path = f":resources:sounds/{name}.{file_type}"
+            if name != None:
+                sound = arcade.load_sound(path)
+                return sound
+            else:
+                pass
     elif source == "hku":
-        path = f"resources/sounds/{name}.{file_type}"
+        path = get_resource_path(f"resources/sounds/{name}.{file_type}")
     else:
-        path = name
+        path = get_resource_path(name)
 
     if name != None:
-        sound = arcade.load_sound(path)
+        sound = arcade.load_sound(get_resource_path(path))
         return sound
     else:
         pass
@@ -41,7 +51,7 @@ class FootstepSoundHandler:
             self.sound_update_timer += DELTA_TIME
 
         if self.sound_update_timer >= self.sound_update_time * self.swung_8th_notes_multipliers[self.current_multiplier_index]:
-            play_sound(self.origin_sprite.footstep_sounds[self.origin_sprite.cur_footstep_key], volume=SOUND_EFFECT_VOL*0.5)
+            play_sound(self.origin_sprite.footstep_sounds[self.origin_sprite.cur_footstep_key], volume=SOUND_EFFECT_VOL*(arcade.get_window().sfx_vol)*0.5)
             self.sound_update_timer = 0
             self.current_multiplier_index = (self.current_multiplier_index + 1) % len(self.swung_8th_notes_multipliers)
 

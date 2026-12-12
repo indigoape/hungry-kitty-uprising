@@ -1,23 +1,24 @@
 import arcade
-from src.sprites.living_sprite import LivingSprite
-from src.sprites.treat import Treat
+from sprites.living_sprite import LivingSprite
+from sprites.treat import Treat
 import json
 import math
 from pyglet.math import Vec2
-from src.moves.move import Move
-from src.moves.move_affect_all_in_range import AffectAllMove
-from src.moves.move_target_arrowkey import TargetArrowKey
-from src.moves.move_radial_fireball import RadialProjectile
-from src.moves.move_custom_fire import MoveCustomFire
-from src.moves.move_mouse_aim import MoveMouseAim
-from src.moves.move_arrow_aim import MoveArrowAim
+from moves.move import Move
+from moves.move_affect_all_in_range import AffectAllMove
+from moves.move_target_arrowkey import TargetArrowKey
+from moves.move_radial_fireball import RadialProjectile
+from moves.move_custom_fire import MoveCustomFire
+from moves.move_mouse_aim import MoveMouseAim
+from moves.move_arrow_aim import MoveArrowAim
 
-from src.utils.sound import load_sound, play_sound, FootstepSoundHandler
-from src.data.constants import DELTA_TIME, MAP_WIDTH, MAP_HEIGHT, SOUND_EFFECT_VOL, LINE_HEIGHT
+from utils.sound import load_sound, play_sound, FootstepSoundHandler
+from data.constants import DELTA_TIME, MAP_WIDTH, MAP_HEIGHT, SOUND_EFFECT_VOL, LINE_HEIGHT
+from utils.path_manager import get_resource_path
 
 class Player(LivingSprite):
     def __init__(self, id: int, scene: arcade.Scene):
-        with open("resources/data/player.json", "r") as file:
+        with open(get_resource_path("resources/data/player.json"), "r") as file:
             player_dict = json.load(file)
         self.player_data = player_dict[str(id)]
 
@@ -96,8 +97,10 @@ class Player(LivingSprite):
 
         self.inside = False
 
-        with open("resources/maps/terrain_mapping.json", "r") as file:
+        with open(get_resource_path("resources/maps/terrain_mapping.json"), "r") as file:
             self.terrain_mapping = json.load(file)
+
+        self.color = self.color[:3]+(int(0),)
 
     def setup(self):
         self.treat_sprite_list = self.scene.get_sprite_list("Treat")
@@ -111,13 +114,7 @@ class Player(LivingSprite):
         custom_fire = MoveCustomFire(8, self.scene, self)
         arrow_aim = MoveArrowAim(7, self.scene, self)
         self.unlock_moves(basic_attack)
-        self.unlock_moves(basic_heal)
-        self.unlock_moves(scare)
-        self.unlock_moves(radial)
-        self.unlock_moves(custom_fire)
-        self.unlock_moves(arrow_aim)
         self.equip_move("quick attack", basic_attack)
-        self.equip_move("special", arrow_aim)
 
     def update(self):
         super().update()
@@ -145,14 +142,14 @@ class Player(LivingSprite):
     def update_fade_in(self):
         if self.fading_in:
             self.fade_in_timer+=DELTA_TIME
-            self.alpha = min(self.fade_in_fraction * 255, 255)
+            self.alpha = int(min(self.fade_in_fraction * 255, 255))
             if self.fade_in_timer >= self.fade_in_time:
                 self.fading_in = False
                 self.able_to_move = True
                 self.fade_in_timer = 0
 
     def load_ranking_data(self):
-        with open("resources/data/player_levelling.json", "r") as file:
+        with open(get_resource_path("resources/data/player_levelling.json"), "r") as file:
             ranking_data = json.load(file)
         self.ranking_data = ranking_data
 
@@ -186,12 +183,23 @@ class Player(LivingSprite):
 
     def update_terrain(self):
         floor = self.scene.get_sprite_list("Floor")
+        water = self.scene.get_sprite_list("Ocean")
         hit_tiles = arcade.check_for_collision_with_list(self, floor)
         if hit_tiles:
             current_tile = hit_tiles[0]
-            tile_id = current_tile.properties['tile_id']
-            terrain = self.terrain_mapping[str(tile_id)]
+            try:
+                tile_id = current_tile.properties['tile_id']
+                terrain = self.terrain_mapping[str(tile_id)]
+            except KeyError:
+                terrain = "unknown"
             self.walking_on = terrain
+
+        hit_water = arcade.check_for_collision_with_list(self, water)
+        if hit_water:
+            for water_tile in hit_water:
+                if (water_tile.left <= self.center_x <= water_tile.right and
+                water_tile.bottom <= self.bottom <= water_tile.top):
+                    self.walking_on = "water"
 
     def update_from_terrain(self):
         self.speed_multiplier = 1
@@ -261,11 +269,11 @@ class Player(LivingSprite):
         self.advance_animation()
 
     def drop_treat(self):
-        treat = Treat("resources/spritesheets/treat.png", 4)
+        treat = Treat(scene=self.scene, image_file=get_resource_path("resources/spritesheets/treat.png"), scale=4)
         treat.center_x = self.left
         treat.center_y = self.center_y
         self.scene.add_sprite("Treat", treat)
-        play_sound(self.drop_treat_sound, volume=SOUND_EFFECT_VOL)
+        play_sound(self.drop_treat_sound, volume=SOUND_EFFECT_VOL*(arcade.get_window().sfx_vol))
         self.treat_amount -= 1
 
     def update_treat_list(self):
@@ -274,14 +282,14 @@ class Player(LivingSprite):
     def update_treat_pickup(self):
         treats = arcade.check_for_collision_with_list(self, self.treat_sprite_list)
         for treat in treats:
-            if treat.decayed:
+            if treat.decayed and not treat.being_held:
                 self.pick_up_treat(treat)
             elif not treat.decayed and self.picking_up_treat:
                 self.pick_up_treat(treat)
 
 
     def pick_up_treat(self, treat):
-        play_sound(self.pick_up_treat_sound, volume=SOUND_EFFECT_VOL)
+        play_sound(self.pick_up_treat_sound, volume=SOUND_EFFECT_VOL*(arcade.get_window().sfx_vol))
         self.treat_amount += 1
         treat.picked_up = True
         treat.kill()
@@ -309,10 +317,19 @@ class Player(LivingSprite):
                 if self.equipped_moves[primary] == move:
                     self.equipped_moves[primary] = None
                     print("unequipped move from primary slot")
+            else:
+                alt = f"alt {slot}"
+                if self.equipped_moves[alt] == move:
+                    self.equipped_moves[alt] = None
+                    print("unequipped move from alt slot")
             self.equipped_moves[slot] = move
+            move.ever_been_equipped = True
 
     def do_move(self, move):
         if move.type == "basic":
+            if move.active and hasattr(move, "abrupt_stop") and move.abrupt_stop:
+                move.stop()
+                return
             move.execute()
         elif move.type == "charge" or move.type == "charge and release":
             move.start_charge()
@@ -410,6 +427,13 @@ class Player(LivingSprite):
             return distance <= 1024 or self.just_been_hit
         else:
             return False
+
+    @property
+    def has_never_equipped_move(self):
+        for move in self.unlocked_moves:
+            if not move.ever_been_equipped:
+                return True
+        return False
 
     def draw_debug(self):
         index = 0

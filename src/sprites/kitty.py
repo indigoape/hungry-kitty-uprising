@@ -1,18 +1,19 @@
 import arcade
 import json
-from src.sprites.following_sprite import FollowingSprite
-from src.sprites.player import Player
-from src.sprites.treat import Treat
+from sprites.following_sprite import FollowingSprite
+from sprites.player import Player
+from sprites.treat import Treat
 from pyglet.math import Vec2
 import random
 import math
 import json
-from src.data.constants import MAP_WIDTH, MAP_HEIGHT, DELTA_TIME
-from src.utils.sound import load_sound, play_sound
+from data.constants import MAP_WIDTH, MAP_HEIGHT, DELTA_TIME
+from utils.sound import load_sound, play_sound
+from utils.path_manager import get_resource_path
 
 class Kitty(FollowingSprite):
     def __init__(self, id : int, scene: arcade.Scene):
-        with open("resources/data/kitty.json", "r") as file:
+        with open(get_resource_path("resources/data/kitty.json"), "r") as file:
             kitty_dict = json.load(file)
         self.kitty_data = kitty_dict[str(id)]
         self.scene = scene
@@ -94,7 +95,7 @@ class Kitty(FollowingSprite):
                 x = random.uniform(edge_margin+1304, MAP_WIDTH - edge_margin)
                 y = random.uniform(edge_margin+1823, MAP_HEIGHT - edge_margin)
 
-                treat = Treat("resources/spritesheets/treat.png", 4, decayed=True)
+                treat = Treat(scene=self.scene, image_file=get_resource_path("resources/spritesheets/treat.png"), scale=4, decayed=True)
                 treat.position = (x, y)
                 self.scene.add_sprite("Treat", treat)
                 self.need_second_timer = 0
@@ -118,7 +119,7 @@ class Kitty(FollowingSprite):
                 self.stop_eating(success=False)
                 return
             self.eating_timer += DELTA_TIME
-            self.target_treat.being_eaten = True
+            self.target_treat.being_held = True
             if self.eating_timer >= self.eating_time:
                 self.stop_eating()
 
@@ -128,7 +129,7 @@ class Kitty(FollowingSprite):
         self.eating_timer = 0
         self.randomize_velocity()
         if self.target_treat:
-            self.target_treat.being_eaten = False
+            self.target_treat.being_held = False
         if success:
             if self.treats_eaten < (self.hunger-1):
                 play_sound(self.swallow_sound, volume=self.get_volume_from_player_pos()*0.5, pan=self.get_pan_from_player_pos())

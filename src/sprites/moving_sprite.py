@@ -1,15 +1,17 @@
 import arcade
 import random
 from pyglet.math import Vec2
-from src.data.constants import DELTA_TIME, MAP_WIDTH, MAP_HEIGHT, SOUND_EFFECT_VOL, TILE_SIZE, M
-from src.utils.sound import load_sound, play_sound
+from data.constants import DELTA_TIME, MAP_WIDTH, MAP_HEIGHT, SOUND_EFFECT_VOL, TILE_SIZE, M
+from utils.sound import load_sound, play_sound
+from utils.path_manager import get_resource_path
+
 
 class MovingSprite(arcade.Sprite):
     def __init__(self, data: dict):
 
         sprite_data = data["spritesheet"]
 
-        sheet_path = sprite_data["path"]
+        sheet_path = get_resource_path(sprite_data["path"])
         tile_scale = sprite_data["scale"]
 
 
@@ -18,7 +20,6 @@ class MovingSprite(arcade.Sprite):
         width = sprite_data["width"]
         height = sprite_data["height"]
 
-        # Calculate scale using the formula
         true_scale = (tile_scale * M) / max(width, height)
 
         super().__init__(sheet_path, true_scale)
@@ -30,8 +31,6 @@ class MovingSprite(arcade.Sprite):
             columns=columns,
             count=count,
         )
-
-        self.fade_texture_index = None
 
         if self.textures:
             self.set_texture(0)
@@ -55,6 +54,7 @@ class MovingSprite(arcade.Sprite):
         self.fading = False
         self.fade_timer = 0
         self.fade_time = 3
+        self.fade_texture_index = None
 
         self.faded = False
         self.fade_color_key = data["fade color"]
@@ -105,15 +105,21 @@ class MovingSprite(arcade.Sprite):
             self.faded = True
             self.kill()
 
+    def avoid_walls(self):
+        pass
+
     def update_movement(self):
         self.update_movement_direction()
         self.velocity = Vec2(self.velocity[0], self.velocity[1])
-        self.velocity = self.velocity.normalize()
-        self.update_movement_speed()
-        self.speed *= self.speed_multiplier
-        self.velocity = self.velocity.scale(self.speed)
+        self.avoid_walls()
+        if self.velocity.mag > 0:
+            self.velocity = self.velocity.normalize().scale(self.get_current_speed())
         self.velocity = [self.velocity.x, self.velocity.y]
         self.handle_out_of_bounds()
+
+    def get_current_speed(self):
+        self.update_movement_speed()
+        return self.speed * self.speed_multiplier
 
     def update_movement_direction(self):
         if self.should_turn:
@@ -128,6 +134,7 @@ class MovingSprite(arcade.Sprite):
 
     def face(self, position):
         self.velocity = Vec2(position[0] - self.center_x, position[1] - self.center_y)
+        self.velocity = self.velocity.normalize()
 
     def face_away(self, position):
         self.velocity = Vec2(self.center_x - position[0], self.center_y - position[1])

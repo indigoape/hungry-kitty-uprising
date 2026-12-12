@@ -17,21 +17,23 @@
     },
     "1": {
         "enemies": {
-        "enemy amount": 5,
+        "enemy amount": 0,
         "enemy ratio": {
-            "0": 1,
+            "0": 0,
             "1": 0,
-            "2": 0
+            "2": 0,
+            "3": 0,
+            "4": 0
             }
         },
         "kitties": {
-        "kitty amount": 10,
+        "kitty amount": 3,
         "kitty ratio": {
             "0": 0,
             "1": 1
             }
         },
-        "traps": 20
+        "traps": 10
     },
     "2": {
         "enemies": {
@@ -39,7 +41,9 @@
         "enemy ratio": {
             "0": 1,
             "1": 0,
-            "2": 0
+            "2": 0,
+            "3": 0,
+            "4": 0
             }
         },
         "kitties": {
@@ -49,15 +53,17 @@
             "1": 1
             }
         },
-        "traps": 25
+        "traps": 5
     },
     "3": {
         "enemies": {
-        "enemy amount": 15,
+        "enemy amount": 7,
         "enemy ratio": {
-            "0": 10,
+            "0": 0.86,
             "1": 0,
-            "2": 5
+            "2": 0.14,
+            "3": 0,
+            "4": 0
             }
         },
         "kitties": {
@@ -67,6 +73,66 @@
             "1": 1
             }
         },
-        "traps": 25
+        "traps": 15
+    },
+    "4": {
+        "enemies": {
+        "enemy amount": 12,
+        "enemy ratio": {
+            "0": 0.58,
+            "1": 0,
+            "2": 0.33,
+            "3": 0.09,
+            "4": 0
+            }
+        },
+        "kitties": {
+        "kitty amount": 20,
+        "kitty ratio": {
+            "0": 0,
+            "1": 1
+            }
+        },
+        "traps": 15
+    },
+    "5": {
+        "enemies": {
+        "enemy amount": 15,
+        "enemy ratio": {
+            "0": 0.53,
+            "1": 0,
+            "2": 0.27,
+            "3": 0.2,
+            "4": 0
+            }
+        },
+        "kitties": {
+        "kitty amount": 25,
+        "kitty ratio": {
+            "0": 0,
+            "1": 1
+            }
+        },
+        "traps": 15
+    },
+    "6": {
+        "enemies": {
+        "enemy amount": 1,
+        "enemy ratio": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "4": 1
+            }
+        },
+        "kitties": {
+        "kitty amount": 0,
+        "kitty ratio": {
+            "0": 0,
+            "1": 1
+            }
+        },
+        "traps": 0
     }
 }

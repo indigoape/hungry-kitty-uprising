@@ -1,10 +1,7 @@
 import arcade
-import random
-import json
-from pyglet.math import Vec2
-from src.data.constants import DELTA_TIME, MAP_WIDTH, MAP_HEIGHT, SOUND_EFFECT_VOL
-from src.utils.sound import load_sound, play_sound
-from src.sprites.moving_sprite import MovingSprite
+from data.constants import DELTA_TIME, MAP_WIDTH, MAP_HEIGHT, SOUND_EFFECT_VOL
+from utils.sound import load_sound, play_sound
+from sprites.moving_sprite import MovingSprite
 
 class LivingSprite(MovingSprite):
     def __init__(self, scene: arcade.Scene, data: dict):
@@ -56,7 +53,7 @@ class LivingSprite(MovingSprite):
     def start_just_been_hit(self):
         self.just_been_hit = True
         self.just_been_hit_timer = 0
-        play_sound(self.hurt_sound, volume=SOUND_EFFECT_VOL)
+        play_sound(self.hurt_sound, volume=SOUND_EFFECT_VOL*(arcade.get_window().sfx_vol))
 
     def update_just_been_hit(self):
         if self.just_been_hit:

@@ -2,22 +2,21 @@ import arcade
 import arcade.color
 import math
 import json
-import xml.etree.ElementTree as ET
-from src.views.pause import PauseView, MoveSelectView, MoveView
-from src.sprites.player import Player
-from src.sprites.sound_player import AmbientPlayer
-from src.sprites.slime import Slime
+import arcade.color
+from views.pause import PauseView, MoveSelectView
+from sprites.player import Player
+from sprites.sound_player import AmbientPlayer
+from sprites.bench import Bench
+from sprites.slime import Slime
 from utils.camera import HKUCamera
-from src.data import controls
+from data import controls
 from pyglet.math import Vec2
-from src.moves.move import Move
-from src.moves.move_affect_all_in_range import AffectAllMove
-from src.moves.move_target_arrowkey import TargetArrowKey
-from src.utils.level import Level
-from src.utils.sound import load_sound, play_sound
-from src.utils.physics_engine import HKUEngine
-from src.data.constants import MAP_WIDTH, MAP_HEIGHT, DELTA_TIME, BAR_SPACING, CIRCLE_RADIUS, SOUND_EFFECT_VOL, MUSIC_VOL, LINE_HEIGHT, UI_FONT, UI_FONT_PATH, UI_FONT_SIZE, TILE_SIZE, M
-import src.data.color as color
+from utils.level import Level
+from utils.sound import load_sound, play_sound
+from utils.path_manager import get_resource_path
+from utils.physics_engine import HKUEngine
+from data.constants import MAP_WIDTH, MAP_HEIGHT, DELTA_TIME, BAR_SPACING, SOUND_EFFECT_VOL, MUSIC_VOL, LINE_HEIGHT, UI_FONT, UI_FONT_PATH, UI_FONT_SIZE, TILE_SIZE, M
+import data.color as color
 
 class GameSection(arcade.Section):
     def __init__(self, left: int, bottom: int, width: int, height: int,
@@ -33,9 +32,10 @@ class GameSection(arcade.Section):
         self.mouse_pos = (0,0)
         self.timer = 0
         self.player_by_bench = False
+        self.animated_pos = []
 
     def setup(self):
-        self.load_map("resources/maps/map2.json")
+        self.load_map(get_resource_path("resources/maps/map2.json"))
         self.player = Player(id=1, scene=self.scene)
         self.scene.add_sprite_list(name="Player", use_spatial_hash=True)
         self.scene.add_sprite("Player", self.player)
@@ -63,17 +63,18 @@ class GameSection(arcade.Section):
         for point in self.tile_map.object_lists["river noise"]:
             x = point.shape[0]
             y = point.shape[1]
-            ambient_player = AmbientPlayer(scene=self.scene, sound=self.river_sound, center_x=x, center_y=y, filename="resources/spritesheets/cat.png")
+            ambient_player = AmbientPlayer(scene=self.scene, sound=self.river_sound, center_x=x, center_y=y, filename=get_resource_path("resources/spritesheets/cat.png"))
             self.scene.add_sprite("River Sounds", ambient_player)
             ambient_player.play()
-        slime = Slime(scene=self.scene, filename="resources/spritesheets/slime.png", center_x= 1260, center_y=1024, scale=3, finite=True)
+        slime = Slime(scene=self.scene, filename=get_resource_path("resources/spritesheets/slime.png"), center_x= 1260, center_y=1024, scale=3, finite=True)
         self.scene.add_sprite("Trap", slime)
         map_bounds = self.tile_map.object_lists["map bounds"]
         for point in self.tile_map.object_lists["workbench"]:
             x = point.shape[0]
             y = point.shape[1] + 90
-            bench = arcade.Sprite(center_x=x, center_y=y, filename="resources/spritesheets/bench.png", scale=3)
+            bench = Bench(scene=self.scene, center_x=x, center_y=y, filename=get_resource_path("resources/spritesheets/bench.png"), scale=3)
             self.scene.add_sprite("Workbench", bench)
+            bench.play()
         self.create_tile_terrain_mapping()
         self.camera = HKUCamera(self.width, self.height)
         self.player.setup()
@@ -82,6 +83,7 @@ class GameSection(arcade.Section):
         self.timer += DELTA_TIME
         self.physics_engine.update()
         self.scene.update()
+        self.scene.update_animation(DELTA_TIME, names=["Floor"])
         self.current_level.update_respawn_enemies()
         self.monitor_player_workbench()
         self.monitor_player_inside()
@@ -91,9 +93,13 @@ class GameSection(arcade.Section):
         self.scene.draw(names=["Floor", "Wall", "Trap", "Treat", "Workbench", "Kitty", "Enemy", "Player", "Projectile"])
         self.draw_border()
         self.draw_button_hints()
-        active_moves = self.player.get_active_moves()
-        for move in active_moves:
+        active_moves_player = self.player.get_active_moves()
+        for move in active_moves_player:
             move.draw()
+        if self.current_level.boss_fight:
+            active_moves_boss = self.scene.get_sprite_list("Enemy")[0].get_active_moves()
+            for move in active_moves_boss:
+                move.draw()
         charging_moves = self.player.get_charge_moves()
         for move in charging_moves:
             move.draw()
@@ -133,7 +139,7 @@ class GameSection(arcade.Section):
             if self.player.has_treats:
                 self.player.drop_treat()
             else:
-                play_sound(self.player.no_treat_sound, volume=SOUND_EFFECT_VOL)
+                play_sound(self.player.no_treat_sound, volume=SOUND_EFFECT_VOL*(arcade.get_window().sfx_vol))
         elif key == controls.PICKUP_TREAT:
             self.player.picking_up_treat = True
         elif key == controls.SCARE:
@@ -206,7 +212,7 @@ class GameSection(arcade.Section):
         top = self.tile_map.object_lists["inside"][0].shape[1]
         right = self.tile_map.object_lists["inside"][1].shape[0]
         bottom = self.tile_map.object_lists["inside"][1].shape[1]
-        if self.player.center_x > left and self.player.center_x < right and self.player.center_y < top and self.player.center_y > bottom:
+        if (left <= self.player.center_x <= right) and (bottom <= self.player.center_y <= top):
             self.player.inside = True
         else:
             self.player.inside = False
@@ -215,8 +221,9 @@ class GameSection(arcade.Section):
         terrain_dict = {}
         tile_data = self.tile_map.tiled_map.tilesets[1].tiles
         for integer, tile in tile_data.items():
-            terrain_dict[tile.id] = tile.properties.get("Terrain", "unknown")
-        with open('resources/maps/terrain_mapping.json', 'w') as json_file:
+            if tile.properties:
+                terrain_dict[tile.id] = tile.properties.get("Terrain", "unknown")
+        with open(get_resource_path('resources/maps/terrain_mapping.json'), 'w') as json_file:
             json.dump(terrain_dict, json_file, indent=4)
 
     def update_camera(self):
@@ -234,8 +241,51 @@ class GameSection(arcade.Section):
             }
         }
         scaling = M / TILE_SIZE
-        self.tile_map = arcade.load_tilemap(map_path, layer_options=layer_options, scaling=scaling, offset=(-1024,-1024))
+        self.tile_map = arcade.load_tilemap(map_path, layer_options=layer_options, scaling=scaling, offset=(-1024, -1024))
+
         self.scene = arcade.Scene.from_tilemap(self.tile_map)
+        self.create_animated_tiles()
+
+    def create_animated_tiles(self):
+        animated_tiles = {}
+
+        tileset = self.tile_map.tiled_map.tilesets[1]
+        tile_data = tileset.tiles
+        tileset_image = tileset.image
+        tile_width = tileset.tile_width
+        tile_height = tileset.tile_height
+        image_width = tileset.image_width
+        columns = image_width // tile_width
+
+        for tile_id, tile in tile_data.items():
+            if tile.animation:
+                frames = []
+                for frame in tile.animation:
+                    frame_tile_id = frame.tile_id
+                    row = frame_tile_id // columns
+                    col = frame_tile_id % columns
+                    x = col * tile_width
+                    y = row * tile_height
+                    texture = arcade.load_texture(tileset_image, x, y, tile_width, tile_height)
+                    keyframe = arcade.AnimationKeyframe(tile_id=frame_tile_id, duration=frame.duration, texture=texture)
+                    frames.append(keyframe)
+                animated_tiles[tile_id] = frames
+
+        for sprite_list in self.scene.sprite_lists:
+            for sprite in sprite_list:
+                tile_id = sprite.properties.get('tile_id')
+                if tile_id in animated_tiles:
+                    animated_sprite = arcade.AnimatedTimeBasedSprite(scale=M/TILE_SIZE)
+                    animated_sprite.frames = animated_tiles[tile_id]
+                    animated_sprite.texture = animated_sprite.frames[0].texture
+
+                    animated_sprite.position = sprite.position
+                    self.animated_pos.append(animated_sprite.position)
+
+                    sprite.kill()
+                    for name, list in self.scene.name_mapping.items():
+                        if list == sprite_list:
+                            self.scene.add_sprite(name, animated_sprite)
 
     def load_level(self):
         self.current_level = Level(level_id=self.current_level_id, scene=self.scene)
@@ -335,6 +385,8 @@ class UISection(arcade.Section):
             self.draw_hp_bar()
             self.draw_treat_count()
             self.draw_move_status()
+            if self.view.game_section.current_level.boss_fight:
+                self.draw_boss_hp()
             if not self.view.completed:
                 self.draw_level_id()
 
@@ -387,44 +439,62 @@ class UISection(arcade.Section):
                                          height=10,
                                          color=arcade.color.RED[:3] + (200,))
 
+    def draw_boss_hp(self):
+        boss = self.enemies[0]
+        base_width = 600
+        height = 80
+        filled_width = (boss.hp / boss.max_hp) * base_width
+
+        arcade.draw_rectangle_filled(center_x=self.width // 2,
+                                     center_y=self.bottom + 120,
+                                     width=base_width,
+                                     height=height,
+                                     color=arcade.color.BLACK[:3] + (128,))
+
+        arcade.draw_rectangle_filled(center_x=self.width // 2 - (base_width/2 - filled_width / 2),
+                                     center_y=self.bottom + 120,
+                                     width=filled_width,
+                                     height=height,
+                                     color=arcade.color.RED[:3] + (200,))
 
 
     def draw_move_status(self):
-        moves = 0
         bar_height = 10
         y_offset = 96
+        slot_index = {
+            "quick attack": 1,
+            "alt quick attack": 1,
+            "special": 2,
+            "alt special": 2,
+            "heal": 3,
+            "alt heal": 3,
+            "scare": 4,
+            "alt scare": 4,
+            "drop treat": 5,
+            "alt drop treat": 5,
+            "pickup treat": 6,
+            "alt pickup treat": 6,
+        }
         for slot, move in self.player.equipped_moves.items():
             if move is not None:
-                moves+=1
-                self._draw_rectangle_filled(moves, move.progress_fraction, move.color, y_offset, (100, bar_height))
-                self._draw_rectangle_filled(moves, move.refresh_fraction, move.color, y_offset+bar_height, (100, bar_height))
-                self._draw_rectangle_filled(moves, move.charge_fraction, move.color, y_offset+2*bar_height, (100, bar_height))
+                self._draw_rectangle_filled(slot_index[slot], slot, move.progress_fraction, move.color, y_offset, (100, bar_height))
+                self._draw_rectangle_filled(slot_index[slot], slot, move.refresh_fraction, move.color, y_offset+bar_height, (100, bar_height))
+                self._draw_rectangle_filled(slot_index[slot], slot, move.charge_fraction, move.color, y_offset+2*bar_height, (100, bar_height))
 
-    def _draw_rectangle_filled(self, move_index, progress_fraction, color, center_y_offset, size):
+    def _draw_rectangle_filled(self, slot_index, slot, progress_fraction, color, center_y_offset, size):
         filled_width = progress_fraction * size[0]
-        arcade.draw_rectangle_filled(center_x=self.left + 100,
-                                    center_y=self.bottom + center_y_offset + (move_index * BAR_SPACING),
+        alt = int(slot[0:4] == "alt ")
+        arcade.draw_rectangle_filled(center_x=self.left + 100 + (size[0]+10)*alt,
+                                    center_y=self.bottom + center_y_offset + (slot_index * BAR_SPACING),
                                     width=size[0],
                                     height=size[1],
                                     color=arcade.color.BLACK[:3]+(128,))
 
-        arcade.draw_rectangle_filled(center_x=self.left + 100 - (size[0] / 2 - filled_width / 2),
-                                    center_y=self.bottom + center_y_offset + (move_index * BAR_SPACING),
+        arcade.draw_rectangle_filled(center_x=self.left + 100 + (size[0]+10)*alt - (size[0] / 2 - filled_width / 2),
+                                    center_y=self.bottom + center_y_offset + (slot_index * BAR_SPACING),
                                     width=filled_width,
                                     height=size[1],
                                     color=color)
-
-    def _draw_circle_filled(self, move_index, refresh_fraction, color, center_y_offset, size):
-        filled_radius = refresh_fraction * size[0]
-        arcade.draw_circle_filled(center_x=self.left + 100,
-                                center_y=self.bottom + center_y_offset + (move_index * BAR_SPACING),
-                                radius=size[0],
-                                color=arcade.color.BLACK)
-
-        arcade.draw_circle_filled(center_x=self.left + 100,
-                                center_y=self.bottom + center_y_offset + (move_index * BAR_SPACING),
-                                radius=filled_radius,
-                                color=color)
 
 
     def draw_xp_bar(self):
@@ -476,15 +546,15 @@ class GameView(arcade.View):
 
         self.media_player = None
         self.songs = {
-            "normal": "resources/sounds/music/hkusong1.wav",
-            "battle": "resources/sounds/music/battlemusic1.wav"
+            "normal": get_resource_path("resources/sounds/music/hkusong1.wav"),
+            "battle": get_resource_path("resources/sounds/music/battlemusic1.wav")
         }
 
         self.curr_song_key = "normal"
 
         self.my_music = arcade.load_sound(self.songs[self.curr_song_key])
 
-        self.crossfade_time = 1  # Crossfade duration in seconds
+        self.crossfade_time = 1
         self.crossfade_timer = 0
         self.new_media_player = None
 
@@ -499,7 +569,7 @@ class GameView(arcade.View):
 
     def on_show_view(self):
         self.window.set_mouse_visible(False)
-        play_sound(self.loaded_sound, volume=SOUND_EFFECT_VOL)
+        play_sound(self.loaded_sound, volume=SOUND_EFFECT_VOL*(arcade.get_window().sfx_vol))
         arcade.set_background_color(arcade.color.BLUE_SAPPHIRE)
         self.play_music(self.curr_song_key)
 
@@ -532,6 +602,7 @@ class GameView(arcade.View):
         self.update_music()
 
     def update_music(self, delta_time=DELTA_TIME):
+        self.media_player.volume = MUSIC_VOL*arcade.get_window().music_vol
         if self.game_section.player.in_battle:
             self.out_of_battle_timer = 0
             new_song_key = "battle"
@@ -549,14 +620,13 @@ class GameView(arcade.View):
             self.curr_song_key = new_song_key
             self.crossfade_to_new_music(new_song_key)
 
-        # Handle crossfade if in progress
         if self.crossfade_timer > 0:
             self.crossfade_timer -= delta_time
             progress = (self.crossfade_time - self.crossfade_timer) / self.crossfade_time
             if self.media_player:
-                self.media_player.volume = max(0, 1 - progress)
+                self.media_player.volume = max(0, 1 - progress) * MUSIC_VOL*(arcade.get_window().music_vol)
             if self.new_media_player:
-                self.new_media_player.volume = min(1, progress)
+                self.new_media_player.volume = min(1, progress) * MUSIC_VOL*(arcade.get_window().music_vol)
 
             if self.crossfade_timer <= 0:
                 if self.media_player:
@@ -569,18 +639,18 @@ class GameView(arcade.View):
         self.new_music = arcade.load_sound(self.songs[song_key])
         self.new_media_player = self.new_music.play(volume=0)
         if self.media_player:
-            self.media_player.volume = 1  # Ensure current music is at full volume
+            self.media_player.volume = 1 * MUSIC_VOL*(arcade.get_window().music_vol)
 
     def play_music(self, song_key):
         if self.media_player:
             self.media_player.pause()
         self.my_music = arcade.load_sound(self.songs[song_key])
-        self.media_player = self.my_music.play(loop=True)
+        self.media_player = self.my_music.play(loop=True, volume=MUSIC_VOL*(arcade.get_window().music_vol))
 
     def start_between_levels(self):
         self.between_levels = True
         self.between_levels_timer = 0
-        self.game_section.player.give_xp(10*self.game_section.current_level_id)
+        self.game_section.player.give_xp(25*self.game_section.current_level_id)
         enemies = self.game_section.scene.get_sprite_list("Enemy")
         for enemy in enemies:
             enemy.start_fade()
@@ -621,8 +691,9 @@ class GameView(arcade.View):
         projectile_count = len(self.game_section.scene.get_sprite_list("Projectile"))
         player_pos = self.game_section.player.get_integer_position()
         terrain = self.game_section.player.walking_on
+        boss_fight = self.game_section.current_level.boss_fight
 
-        debug_text = arcade.Text(f"Debug Info\nEnemies: {enemy_count}\nKitties: {kitty_count}/{kitty_count_max}\nTreats on floor: {treat_count}\nPlayer Pos: {player_pos}\nMouse: {self.mouse_pos}\nProjectiles: {projectile_count}\nTerrain: {terrain}", start_x=20, start_y=self.window.height - 20, color=arcade.color.RED, font_size=12, anchor_x="left", anchor_y="top", multiline=True, width=256)
+        debug_text = arcade.Text(f"Debug Info\nEnemies: {enemy_count}\nKitties: {kitty_count}/{kitty_count_max}\nTreats on floor: {treat_count}\nPlayer Pos: {player_pos}\nMouse: {self.mouse_pos}\nProjectiles: {projectile_count}\nTerrain: {terrain}\nBoss fight: {boss_fight}", start_x=20, start_y=self.window.height - 20, color=arcade.color.RED, font_size=12, anchor_x="left", anchor_y="top", multiline=True, width=256)
         debug_text.draw()
         if self.between_levels:
             between_levels_text = arcade.Text(f"Between Levels {int((self.between_levels_timer/self.between_levels_time)*100)}%", start_x=20, start_y=self.window.height - 20 - LINE_HEIGHT*12, color=arcade.color.RED, font_size=12, anchor_x="left", anchor_y="top")
@@ -660,11 +731,18 @@ class GameView(arcade.View):
 
     @property
     def should_change_level(self):
-        return not self.between_levels and not self.game_section.any_kitties
+        if self.game_section.current_level.boss_fight:
+            return not self.between_levels and not self.game_section.any_enemies
+        else:
+            return not self.between_levels and not self.game_section.any_kitties
 
     @property
     def completed(self):
-        return not self.game_section.more_levels and not self.game_section.any_kitties
+        if self.game_section.current_level.boss_fight:
+            return not self.game_section.more_levels and not self.game_section.any_enemies
+        else:
+            return not self.game_section.more_levels and not self.game_section.any_kitties
+
 
     def to_dict(self):
         unlocked_moves = []
@@ -679,36 +757,46 @@ class GameView(arcade.View):
             "level": self.game_section.current_level_id,
             "unlocked moves": unlocked_moves,
             "equipped moves": equipped_moves,
-            "position": self.game_section.player.position
+            "position": self.game_section.player.get_integer_position(),
+            "settings": {
+                "sfx vol": round(arcade.get_window().sfx_vol, 2),
+                "music vol": round(arcade.get_window().music_vol, 2)
+            }
         }
 
     def from_dict(self, data):
-        print("\nLOADING_SAVE\n======")
+        #print("\nLOADING_SAVE\n======")
         if 'xp' in data:
-            print(f"xp:{data['xp']}")
+            #print(f"xp:{data['xp']}")
             self.game_section.player.give_xp(data['xp'])
         if 'level' in data:
-            print(f"level:{data['level']}")
+            #print(f"level:{data['level']}")
             if data['level'] == 0:
                 self.game_section.current_level_id = data['level']
             else:
                 self.game_section.current_level_id = data['level'] - 1
             self.between_levels = True
-        print("======")
+        #print("======")
         if 'unlocked moves' in data:
             for move_name in data['unlocked moves']:
                 for move in self.game_section.player.all_moves:
                     if move.name == move_name:
-                        print(f"{move.name.upper()} UNLOCKED")
+                        #print(f"{move.name.upper()} UNLOCKED")
                         self.game_section.player.unlock_moves(move)
-        print("======")
+        #print("======")
         if 'equipped moves' in data:
             for slot, move_name in data['equipped moves'].items():
                 for move in self.game_section.player.unlocked_moves:
                     if move.name == move_name:
-                        print(f"{move.name.upper()} EQUIPPED")
+                        #print(f"{move.name.upper()} EQUIPPED")
                         self.game_section.player.equip_move(slot, move)
-        print("======")
+        #print("======")
         if 'position' in data:
-            print(f"xy:{data['position']}")
+            #print(f"xy:{data['position']}")
             self.game_section.player.position = data['position']
+        #print("======")
+        if 'settings' in data:
+            #print(f"sfx vol: {data['settings']['sfx vol']}\nmusic vol: {data['settings']['music vol']}")
+            arcade.get_window().sfx_vol = data['settings']['sfx vol']
+            arcade.get_window().music_vol = data['settings']['music vol']
+        #print("======")

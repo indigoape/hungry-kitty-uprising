@@ -1,11 +1,9 @@
 import arcade
-from src.sprites.living_sprite import LivingSprite
-from src.sprites.player import Player
+from sprites.living_sprite import LivingSprite
 from pyglet.math import Vec2
 import random
 import math
-import json
-from src.data.constants import MAP_WIDTH, MAP_HEIGHT, DELTA_TIME, M
+from data.constants import DELTA_TIME, M, SOUND_EFFECT_VOL
 
 class FollowingSprite(LivingSprite):
     def __init__(self, data: dict, scene: arcade.Scene):
@@ -13,7 +11,9 @@ class FollowingSprite(LivingSprite):
         self.player = self.scene.get_sprite_list("Player")[0]
         self.follow_distance = data["follow radius"]
         self.random_movement_time = data["random movement time"]
+        self.fade_texture_index = data["spritesheet"]["fade texture"]
         self.random_movement_timer = 0
+        self.in_ocean = False
         super().__init__(scene, data)
 
     def setup(self):
@@ -29,6 +29,7 @@ class FollowingSprite(LivingSprite):
             self.random_movement_timer += DELTA_TIME
             self.update_animation(delta_time = DELTA_TIME)
             self.update_player()
+            self.update_ocean()
             self.update_while_alive()
 
     def update_player(self):
@@ -47,6 +48,20 @@ class FollowingSprite(LivingSprite):
         if self.should_turn:
             self.randomize_velocity()
             self.random_movement_timer = 0
+
+    def avoid_walls(self):
+        pass
+
+    def update_ocean(self):
+        ocean = self.scene.get_sprite_list("Ocean")
+        if arcade.check_for_collision_with_list(self, sprite_list=ocean):
+            self.in_ocean = True
+            self.speed_multiplier = 0.5
+            self.current_movement_frames = self.swim_cycle_frames
+        else:
+            self.in_ocean = False
+            self.speed_multiplier = 1
+            self.current_movement_frames = self.walk_cycle_frames
 
     @property
     def animation_direction(self):
@@ -94,7 +109,7 @@ class FollowingSprite(LivingSprite):
             volume = 1
         else:
             volume = 1/(distance_in_m)
-        return min(max(volume, 0), 1)
+        return min(max(volume, 0)*SOUND_EFFECT_VOL*(arcade.get_window().sfx_vol), 1)
 
     def get_pan_from_player_pos(self):
         angle = arcade.get_angle_radians(self.player.center_x, self.player.center_y, self.center_x, self.center_y)

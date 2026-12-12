@@ -11,10 +11,11 @@
         "spritesheet": {
             "path": "resources/spritesheets/gobu.png",
             "columns": 6,
-            "count": 18,
+            "count": 36,
             "width": 32,
             "height": 32,
-            "scale": 1
+            "scale": 1,
+            "fade texture": 32
             },
         "animation": {
             "fps": 10,
@@ -22,7 +23,13 @@
                 "up": [12, 17],
                 "down": [0, 5],
                 "left": [6, 11],
-                "right": [6, 11]
+                "right": [18, 23]
+            },
+            "swim": {
+                "up": [28, 29],
+                "down": [24, 25],
+                "left": [26, 27],
+                "right": [30, 31]
             }
         }
     },
@@ -64,10 +71,11 @@
         "spritesheet": {
             "path": "resources/spritesheets/gobu.png",
             "columns": 6,
-            "count": 18,
+            "count": 36,
             "width": 32,
             "height": 32,
-            "scale": 1
+            "scale": 1,
+            "fade texture": 32
             },
         "animation": {
             "fps": 10,
@@ -75,7 +83,79 @@
                 "up": [12, 17],
                 "down": [0, 5],
                 "left": [6, 11],
-                "right": [6, 11]
+                "right": [18, 23]
+            },
+            "swim": {
+                "up": [28, 29],
+                "down": [24, 25],
+                "left": [26, 27],
+                "right": [30, 31]
+            }
+        }
+    },
+    "3" : {
+        "name": "Bloat",
+        "hp": 1,
+        "follow radius": 16384,
+        "speed": 0.7,
+        "sprint multiplier": 10,
+        "random movement time": 3,
+        "fade color": "black",
+        "spritesheet": {
+            "path": "resources/spritesheets/gobu.png",
+            "columns": 6,
+            "count": 36,
+            "width": 32,
+            "height": 32,
+            "scale": 1,
+            "fade texture": 32
+            },
+        "animation": {
+            "fps": 10,
+            "walk": {
+                "up": [12, 17],
+                "down": [0, 5],
+                "left": [6, 11],
+                "right": [18, 23]
+            },
+            "swim": {
+                "up": [28, 29],
+                "down": [24, 25],
+                "left": [26, 27],
+                "right": [30, 31]
+            }
+        }
+    },
+    "4" : {
+        "name": "Norris",
+        "hp": 200,
+        "follow radius": 512,
+        "speed": 0.5,
+        "sprint multiplier": 2,
+        "random movement time": 3,
+        "fade color": "black",
+        "spritesheet": {
+            "path": "resources/spritesheets/norris-Sheet.png",
+            "columns": 5,
+            "count": 5,
+            "width": 96,
+            "height": 96,
+            "scale": 4,
+            "fade texture": 0
+            },
+        "animation": {
+            "fps": 10,
+            "walk": {
+                "up": [0, 0],
+                "down": [0, 0],
+                "left": [0, 0],
+                "right": [0, 0]
+            },
+            "swim": {
+                "up": [0, 0],
+                "down": [0, 0],
+                "left": [0, 0],
+                "right": [0, 0]
             }
         }
     }

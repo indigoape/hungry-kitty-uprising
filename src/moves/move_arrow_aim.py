@@ -1,13 +1,10 @@
 import arcade
-import math
 from pyglet.math import Vec2
-import time
-from src.sprites.living_sprite import LivingSprite
-from src.sprites.projectile_specify import ProjectileSpecify
-from src.moves.move_by_player import MoveByPlayer
-import json
-from src.data.constants import DELTA_TIME, SOUND_EFFECT_VOL, LINE_HEIGHT
-from src.utils.sound import load_sound, play_sound
+from sprites.living_sprite import LivingSprite
+from sprites.projectile_specify import ProjectileSpecify
+from moves.move_by_player import MoveByPlayer
+from data.constants import DELTA_TIME, SOUND_EFFECT_VOL
+from utils.sound import load_sound, play_sound
 
 class MoveArrowAim(MoveByPlayer):
     def __init__(self, id: int, scene: arcade.Scene, origin_sprite: LivingSprite):
@@ -20,6 +17,7 @@ class MoveArrowAim(MoveByPlayer):
         self.choosing_target = False
         self.origin_sprite = origin_sprite
         self.target = origin_sprite.position
+        self.abrupt_stop = True
         self.direction = "right"
 
     def start(self):
@@ -28,6 +26,11 @@ class MoveArrowAim(MoveByPlayer):
         self.sub_active_timer = 0
         self.projectiles_fired = 0
         self.target = (self.origin_sprite.left, self.origin_sprite.top)
+
+    def stop(self):
+        active_time_at_stop = self.active_timer
+        super().stop()
+        self.refresh_timer = (1 - active_time_at_stop/self.active_time) * self.refresh_time
 
     def fire_projectile(self):
         start = self.origin_sprite.position
@@ -53,7 +56,7 @@ class MoveArrowAim(MoveByPlayer):
             self.origin_sprite.color = self.color
             if self.sub_active_timer >= self.active_time / self.n_projectiles:
                 self.fire_projectile()
-                play_sound(self.fire_sound)
+                play_sound(self.fire_sound, volume=SOUND_EFFECT_VOL*arcade.get_window().sfx_vol)
                 self.projectiles_fired+=1
                 self.sub_active_timer=0
             if self.active_timer > self.active_time:

@@ -1,11 +1,10 @@
 import arcade
 import math
-from src.sprites.living_sprite import LivingSprite
-from src.sprites.projectile import Projectile
-from src.moves.move_by_player import MoveByPlayer
-import json
-from src.data.constants import DELTA_TIME, SOUND_EFFECT_VOL, LINE_HEIGHT
-from src.utils.sound import load_sound, play_sound
+from sprites.living_sprite import LivingSprite
+from sprites.projectile import Projectile
+from moves.move_by_player import MoveByPlayer
+from data.constants import DELTA_TIME, SOUND_EFFECT_VOL, LINE_HEIGHT
+from utils.sound import play_sound
 
 class TargetArrowKey(MoveByPlayer):
     def __init__(self, id: int, scene: arcade.Scene, origin_sprite: LivingSprite):
@@ -50,7 +49,7 @@ class TargetArrowKey(MoveByPlayer):
     def start(self):
         self.active = True
         self.active_timer = 0
-        play_sound(self.start_sound, volume=SOUND_EFFECT_VOL)
+        play_sound(self.start_sound, volume=SOUND_EFFECT_VOL*(arcade.get_window().sfx_vol))
         self.origin_sprite.stamina -= self.cost
 
     def update_activity(self):
@@ -68,7 +67,7 @@ class TargetArrowKey(MoveByPlayer):
         self.hit_sprites = None
         self.stop_damage_resist()
         self.stop_activity_mobility()
-        play_sound(self.stop_sound, volume=SOUND_EFFECT_VOL)
+        play_sound(self.stop_sound, volume=SOUND_EFFECT_VOL*(arcade.get_window().sfx_vol))
         self.origin_sprite.color = arcade.color.WHITE
         self.target = None
         self.active_timer = 0

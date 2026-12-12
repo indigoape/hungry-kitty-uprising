@@ -1,14 +1,15 @@
 import arcade
 import json
 import math
-from src.sprites.moving_sprite import MovingSprite
-from src.moves.move import Move
-from src.data.constants import DELTA_TIME, MAP_WIDTH, MAP_HEIGHT
+from sprites.moving_sprite import MovingSprite
+from moves.move import Move
+from data.constants import DELTA_TIME, MAP_WIDTH, MAP_HEIGHT
 from pyglet.math import Vec2
+from utils.path_manager import get_resource_path
 
 class ProjectileSpecify(MovingSprite):
     def __init__(self, id: int, scene: arcade.Scene, origin_move: Move, start: tuple, target: tuple = (0,0), angle: float = 0, targetting_method: str = "tuple", range = 512):
-        with open("resources/data/projectile.json", "r") as file:
+        with open(get_resource_path("resources/data/projectile.json"), "r") as file:
             projectile_dict = json.load(file)
         self.projectile_data = projectile_dict[str(id)]
         self.scene = scene
@@ -28,7 +29,6 @@ class ProjectileSpecify(MovingSprite):
         elif targetting_method == "angle":
             self.target_x = start[0] + math.sin(math.radians(angle))
             self.target_y = start[1] + math.cos(math.radians(angle))
-
 
     def update(self):
         self.update_movement()
@@ -66,9 +66,10 @@ class ProjectileSpecify(MovingSprite):
         self.hit_sprites = hit_sprites
 
     def damage_sprite(self, sprite):
-        sprite.take_damage(self.origin_move.damage)
-        if sprite.is_dead:
-            self.origin_move.origin_sprite.give_xp(sprite.max_hp*sprite.attack)
+        if not sprite.just_been_hit:
+            sprite.take_damage(self.origin_move.damage)
+            if sprite.is_dead:
+                self.origin_move.origin_sprite.give_xp(sprite.max_hp*sprite.attack)
 
     def update_movement_direction(self):
         pass

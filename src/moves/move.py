@@ -1,13 +1,14 @@
 import arcade
-import math
-from src.sprites.living_sprite import LivingSprite
+from sprites.living_sprite import LivingSprite
 import json
-from src.data.constants import DELTA_TIME, SOUND_EFFECT_VOL, LINE_HEIGHT
-from src.utils.sound import load_sound, play_sound
+from data.constants import DELTA_TIME, SOUND_EFFECT_VOL, LINE_HEIGHT
+from utils.sound import load_sound, play_sound
+from utils.path_manager import get_resource_path
+
 
 class Move:
     def __init__(self, id: int, scene: arcade.Scene, origin_sprite: LivingSprite):
-        with open("resources/data/move.json", "r") as file:
+        with open(get_resource_path("resources/data/move.json"), "r") as file:
             moves_dict = json.load(file)
         self.move_data = moves_dict[str(id)]
 
@@ -88,7 +89,7 @@ class Move:
         self.active = True
         self.active_timer = 0
         self.get_affectees()
-        play_sound(self.start_sound, volume=SOUND_EFFECT_VOL)
+        play_sound(self.start_sound, volume=SOUND_EFFECT_VOL*(arcade.get_window().sfx_vol))
 
     def update_activity(self):
         if self.active:
@@ -103,7 +104,7 @@ class Move:
         self.refreshing = True
         self.charged = False if self.charge_time else True
         self.stop_activity_mobility()
-        play_sound(self.stop_sound, volume=SOUND_EFFECT_VOL)
+        play_sound(self.stop_sound, volume=SOUND_EFFECT_VOL*(arcade.get_window().sfx_vol))
         self.origin_sprite.color = arcade.color.WHITE
         self.active_timer = 0
 
@@ -166,7 +167,7 @@ class Move:
     def draw_debug(self, index: int):
         start_x = self.origin_sprite.center_x+self.origin_sprite.width
         start_y = self.origin_sprite.top-index*(LINE_HEIGHT*4)
-        active_debug_text = arcade.Text(f"{self.name} active: {self.active}\nactiveprogress: {round(self.progress_fraction, 2)}", start_x=start_x, start_y=start_y, color=arcade.color.BLACK, font_size=12, width=self.origin_sprite.width, anchor_x="left", anchor_y="top", multiline=True)
+        active_debug_text = arcade.Text(f"{self.name} active: {self.active}\nactiveprogress: {round(self.progress_fraction, 2)}\nactivetimer: {round(self.active_timer, 2)}", start_x=start_x, start_y=start_y, color=arcade.color.BLACK, font_size=12, width=self.origin_sprite.width, anchor_x="left", anchor_y="top", multiline=True)
         active_debug_text.draw()
         if self.refreshing:
             refresh_debug_text = arcade.Text(f"refreshing: {self.refreshing}\nrefreshprogress: {round(self.refresh_fraction, 2)}", start_x=start_x+self.origin_sprite.width, start_y=start_y, color=arcade.color.BLACK, font_size=12, width=self.origin_sprite.width, anchor_x="left", anchor_y="top", multiline=True)
